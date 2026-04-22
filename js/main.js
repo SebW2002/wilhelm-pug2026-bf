@@ -271,13 +271,12 @@ function initMatlabSourceDisplay() {
 
 // Trimmed MATLAB source for display
 const MATLAB_SOURCE = `% =========================================================================
-% MOT Demo-Version (Konferenz)
-% Date: 12.09.2025
-% Version: Demo 1.0
+% MOT Demo-Version (Konferenz) - 5 Bedingungen (BF)
+% Version: Demo 2.0 (5 Spatial Conditions)
 % =========================================================================
-function DemoWork()
+function DemoWork_BF()
   
-% --- 0. Initialisierung ---
+  % --- 0. Initialisierung ---
   sca;
   close all;
   clearvars;
@@ -286,44 +285,41 @@ function DemoWork()
   % --- 1. Konfiguration ---
   cfg = struct();
   
-  cfg.screen.bgColor = [100/255 100/255 100/255]; 
+  cfg.screen.bgColor = [100/255 100/255 100/255];
   cfg.screen.fgColor = [192/255 192/255 192/255]; 
   cfg.screen.viewingDistanceMm = 600;
-  cfg.screen.physicalWidthMm   = 614.9;
+  cfg.screen.physicalWidthMm   = 596.7; 
  
   cfg.timing.staticFixationDur = 1.0; 
-  cfg.timing.cueDur = 1.5; 
+  cfg.timing.cueDur = 1.5;
   cfg.timing.animationDur = 4.0; 
-  cfg.timing.feedbackDur = 1.5;
+  cfg.timing.feedbackDur = 1.5; 
   cfg.timing.getReadyDur = 0.5;
-  cfg.timing.autoResponseWait = 3.0;
+  cfg.timing.autoResponseWait = 3.0; 
   
   cfg.objects.numCircles = 8; 
   cfg.objects.stepsPerFrame = 5;
   cfg.objects.collisionBufferFactor = 1.5; 
   
-  cfg.fixation.lineThicknessPix = 6;
   cfg.fixation.color = [0 0 0];
   cfg.colors.probeOutline = [0 0 0];
   cfg.colors.circle = [200/255 80/255 80/255];
   cfg.colors.targetOutline = [0 0 0];
   cfg.colors.feedbackCorrect = [0 1 0];
   cfg.colors.feedbackIncorrect = [139/255 0 0];
-  cfg.visuals.targetOutlineWidth = 11;
-  cfg.visuals.probeOutlineWidth = 6;
-  cfg.visuals.symbolFontSize = 55;
-  cfg.visuals.targetFontSize = 60;
+
   cfg.visuals.symbolColor = [0 0 0];
   
-  cfg.exp.numTrials = 3; 
+  cfg.exp.numTrials = 5; 
   cfg.exp.maxPlacementAttempts = 1000;
-  cfg.exp.numPositionConditions = 3;
-
+  cfg.exp.numPositionConditions = 5; 
+  
+  % Cleanup definieren
   cleanupObj = onCleanup(@() sca);
   
     try
         % --- 2. Setup von Psychtoolbox ---
-        Screen('Preference', 'SkipSyncTests', 1);
+        Screen('Preference', 'SkipSyncTests', 1); 
         Screen('Preference', 'SuppressAllWarnings', 1);
         Screen('Preference', 'VisualDebugLevel', 0);
         
@@ -341,59 +337,69 @@ function DemoWork()
         cfg.screen.pixelPerMm = cfg.screen.widthPix / cfg.screen.physicalWidthMm;
         cfg = calculateDerivedParameters(cfg, window);
         
+        % Konstante Größe & Geschwindigkeit
         constantDiameterDva = 3.5;
         constantRadiusDva = constantDiameterDva / 2;
         constantRadiusMm = tan(deg2rad(constantRadiusDva)) * cfg.screen.viewingDistanceMm;
         cfg.objects.constantRadiusPix = constantRadiusMm * cfg.screen.pixelPerMm;
         
-        targetSpeedDvaPerSec = 4.0;
+        targetSpeedDvaPerSec = 8.0;
         targetSpeedMmPerSec = 2 * cfg.screen.viewingDistanceMm * tan(deg2rad(targetSpeedDvaPerSec) / 2);
         targetSpeedPixPerSec = targetSpeedMmPerSec * cfg.screen.pixelPerMm;
         cfg.objects.constantSpeedPixPerFrame = targetSpeedPixPerSec * cfg.screen.ifi;
-  
+        
         % --- 3. Intro Slide ---
-        introText = ['Due to the differences in technical configurations, ...'];
+        introText = ['Given the wide variety of technical specifications of the devices that may access this website, I have decided to remove the flickering from the stimuli (SSVEPs). I still think this demo is sufficient to give you an idea of the paradigm. If not, please feel free to speak to me at the conference.\n'];
+        
         Screen('FillRect', window, [128 128 128]/255);
-        DrawFormattedText(window, introText, 'center', 'center', [1 1 1], 400);
+        DrawFormattedText(window, introText, 'center', 'center', [1 1 1], 100);
         Screen('Flip', window);
-        WaitSecs(5);
+        WaitSecs(30); 
 
-        % --- 4. Vorbereitung der Stimuli ---
+        % --- 4. Vorbereitung ---
         [demoObjectsLeft, success_l] = initializeObjects(cfg, cfg.areas.conditions(2).leftRect);
         [demoObjectsRight, success_r] = initializeObjects(cfg, cfg.areas.conditions(2).rightRect);
         
         if ~success_l || ~success_r
-            error('ERROR');
+            error('Konnte Demo-Objekte nicht platzieren.');
         end
         
-        targetIndices = [1, 2, 5, 6];
+        % Feste Targets zuweisen
+        targetIndices = [1, 2, 5, 6]; % Objekte 1-4 sind links, 5-8 sind rechts
         
-        % --- 5. Hauptschleife (3 Trials) ---
-        for trialNum = 1:3
-            condIdx = trialNum; 
+        % --- 5. Hauptschleife (5 Trials) ---
+        for trialNum = 1:5
+
+            condIdx = trialNum;
             currentRects = cfg.areas.conditions(condIdx);
+            
             current_objects.left = demoObjectsLeft;
             current_objects.right = demoObjectsRight;
             
-            % Shift objects for spatial condition
-            ref_center_x_left = cfg.areas.conditions(2).leftRect(1) + ...
-                RectWidth(cfg.areas.conditions(2).leftRect) / 2;
-            target_center_x_left = currentRects.leftRect(1) + ...
-                RectWidth(currentRects.leftRect) / 2;
-            x_shift = target_center_x_left - ref_center_x_left;
+            ref_center_x_left = cfg.areas.conditions(2).leftRect(1) + RectWidth(cfg.areas.conditions(2).leftRect) / 2;
+            target_center_x_left = currentRects.leftRect(1) + RectWidth(currentRects.leftRect) / 2;
+            x_shift_left = target_center_x_left - ref_center_x_left;
             
-            if x_shift ~= 0
+            ref_center_x_right = cfg.areas.conditions(2).rightRect(1) + RectWidth(cfg.areas.conditions(2).rightRect) / 2;
+            target_center_x_right = currentRects.rightRect(1) + RectWidth(currentRects.rightRect) / 2;
+            x_shift_right = target_center_x_right - ref_center_x_right;
+            
+            if x_shift_left ~= 0
               for i = 1:length(current_objects.left)
-                current_objects.left(i).px = current_objects.left(i).px + x_shift;
+                current_objects.left(i).px = current_objects.left(i).px + x_shift_left;
               end
+            end
+            if x_shift_right ~= 0
               for i = 1:length(current_objects.right)
-                current_objects.right(i).px = current_objects.right(i).px - x_shift;
+                current_objects.right(i).px = current_objects.right(i).px + x_shift_right;
               end
             end
             
+            % Führe Trial aus (ohne Interaktion)
             run_demo_trial(window, cfg, current_objects, currentRects, targetIndices);
         end
         
+        % Ende
         DrawFormattedText(window, 'End of Demo', 'center', 'center', [1 1 1]);
         Screen('Flip', window);
         WaitSecs(2);
